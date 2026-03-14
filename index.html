@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculus – Cálculo Tomo I | Ron Larson</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- MathJax for math rendering -->
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$','$'], ['\\(','\\)']], displayMath: [['$$','$$']] },
+      options: { skipHtmlTags: ['script','noscript','style','textarea','pre'] }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+  <!-- Chart.js for graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">∫</span>
+      <span class="logo-text">Calculus</span>
+      <span class="logo-sub">Cálculo Tomo I – Ron Larson</span>
+    </div>
+    <nav class="main-nav">
+      <button class="nav-btn active" data-view="home" data-tooltip="Pantalla principal con tu progreso">🏠 Inicio</button>
+      <button class="nav-btn" data-view="topics" data-tooltip="Explora todos los capítulos del libro">📚 Temas</button>
+      <button class="nav-btn" data-view="quiz" data-tooltip="Quiz de opción múltiple con temporizador">🧠 Quiz</button>
+      <button class="nav-btn" data-view="challenge" data-tooltip="6 minijuegos interactivos">⚡ Desafío</button>
+      <button class="nav-btn" data-view="leaderboard" data-tooltip="Tu perfil, logros y ranking de sesiones">🏆 Ranking</button>
+    </nav>
+    <div class="header-stats">
+      <div class="stat-pill" data-tooltip="Puntos totales acumulados">⭐ <span id="totalPoints">0</span></div>
+      <div class="stat-pill" data-tooltip="Racha máxima de respuestas correctas seguidas">🔥 <span id="streak">0</span></div>
+      <div class="stat-pill" data-tooltip="Tu nivel actual (sube cada 100 XP)">🎓 Nivel <span id="levelDisplay">1</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== MAIN ===== -->
+<main id="app">
+
+  <!-- ============ VIEW: HOME ============ -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <h1>Domina el Cálculo<br /><span class="gradient-text">de forma divertida</span></h1>
+      <p>Aprende con ejercicios interactivos, minijuegos y gamificación basados en el libro <strong>Cálculo Tomo I de Ron Larson</strong>.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showView('topics')">🚀 Comenzar</button>
+        <button class="btn-secondary" onclick="showView('quiz')">🎯 Quiz rápido</button>
+      </div>
+    </div>
+
+    <!-- Progress Overview -->
+    <div class="section-title">Tu progreso</div>
+    <div class="progress-grid" id="progressGrid"></div>
+
+    <!-- Daily Challenge Banner -->
+    <div class="daily-banner" id="dailyBanner">
+      <div class="daily-inner">
+        <span class="daily-icon">🌟</span>
+        <div>
+          <strong>Desafío del día</strong>
+          <p id="dailyChallengeText">¡Carga el desafío de hoy!</p>
+        </div>
+        <button class="btn-primary" onclick="showView('challenge')">Jugar</button>
+      </div>
+    </div>
+
+    <!-- Achievements row -->
+    <div class="section-title">Logros recientes</div>
+    <div class="achievements-row" id="achievementsRow"></div>
+
+    <!-- Stats cards -->
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-num" id="totalAnswered">0</div><div class="stat-label">Preguntas respondidas</div></div>
+      <div class="stat-card"><div class="stat-num" id="totalCorrect">0</div><div class="stat-label">Respuestas correctas</div></div>
+      <div class="stat-card"><div class="stat-num" id="accuracyPct">0%</div><div class="stat-label">Precisión</div></div>
+      <div class="stat-card"><div class="stat-num" id="topicsCompleted">0</div><div class="stat-label">Temas completados</div></div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: TOPICS ============ -->
+  <section id="view-topics" class="view">
+    <div class="view-header">
+      <h2>📚 Temas del libro</h2>
+      <p>Selecciona un tema para estudiar y practicar.</p>
+    </div>
+    <!-- Chapter list rendered by JS -->
+    <div id="chapterList" class="chapter-list"></div>
+
+    <!-- Topic Detail Panel (hidden by default) -->
+    <div id="topicPanel" class="topic-panel hidden">
+      <button class="back-btn" onclick="closeTopicPanel()">← Volver a temas</button>
+      <div id="topicContent"></div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: QUIZ ============ -->
+  <section id="view-quiz" class="view">
+    <div class="view-header">
+      <h2>🧠 Quiz de Cálculo</h2>
+      <p>Pon a prueba tu conocimiento con preguntas de opción múltiple.</p>
+    </div>
+
+    <!-- Quiz setup -->
+    <div id="quizSetup" class="quiz-setup">
+      <div class="setup-card">
+        <label>Capítulo</label>
+        <select id="quizChapter">
+          <option value="all">Todos los capítulos</option>
+        </select>
+      </div>
+      <div class="setup-card">
+        <label>Dificultad</label>
+        <select id="quizDifficulty">
+          <option value="all">Todas</option>
+          <option value="easy">Fácil</option>
+          <option value="medium">Media</option>
+          <option value="hard">Difícil</option>
+        </select>
+      </div>
+      <div class="setup-card">
+        <label>Número de preguntas</label>
+        <select id="quizCount">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <button class="btn-primary start-quiz-btn" onclick="startQuiz()">▶ Iniciar Quiz</button>
+    </div>
+
+    <!-- Quiz in progress -->
+    <div id="quizGame" class="quiz-game hidden">
+      <div class="quiz-top">
+        <div class="quiz-info">
+          <span>Pregunta <strong id="qNum">1</strong> / <strong id="qTotal">10</strong></span>
+          <span class="diff-badge" id="qDiff"></span>
+          <span class="chapter-badge" id="qChapter"></span>
+        </div>
+        <div class="quiz-timer-bar"><div id="timerBar"></div></div>
+        <div class="quiz-score-live">⭐ <span id="liveScore">0</span> pts</div>
+      </div>
+      <div class="question-card" id="questionCard">
+        <p class="question-text" id="questionText"></p>
+        <div id="optionsGrid" class="options-grid"></div>
+        <div id="feedback" class="feedback hidden"></div>
+        <button id="nextBtn" class="btn-primary hidden" onclick="nextQuestion()">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- Quiz results -->
+    <div id="quizResults" class="quiz-results hidden">
+      <div class="results-card">
+        <div class="result-emoji" id="resultEmoji">🎉</div>
+        <h2 id="resultTitle">¡Excelente!</h2>
+        <p id="resultDesc"></p>
+        <div class="result-stats">
+          <div><span id="resCorrect">0</span><small>Correctas</small></div>
+          <div><span id="resWrong">0</span><small>Incorrectas</small></div>
+          <div><span id="resTime">0s</span><small>Tiempo</small></div>
+          <div><span id="resPoints">0</span><small>Puntos ganados</small></div>
+        </div>
+        <canvas id="resultsChart" width="300" height="150"></canvas>
+        <div class="results-actions">
+          <button class="btn-primary" onclick="startQuiz()">🔄 Repetir</button>
+          <button class="btn-secondary" onclick="showView('topics')">📚 Estudiar</button>
+          <button class="btn-secondary" onclick="showView('home')">🏠 Inicio</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VIEW: CHALLENGE ============ -->
+  <section id="view-challenge" class="view">
+    <div class="view-header">
+      <h2>⚡ Modo Desafío</h2>
+      <p>Mini-juegos rápidos para reforzar conceptos clave.</p>
+    </div>
+    <div class="games-grid">
+      <div class="game-card" onclick="launchGame('matchDerivatives')">
+        <div class="game-icon">🔗</div>
+        <h3>Empareja Derivadas</h3>
+        <p>Une cada función con su derivada correcta. ¡Contra el reloj!</p>
+        <span class="game-tag">Derivación</span>
+      </div>
+      <div class="game-card" onclick="launchGame('fillBlanks')">
+        <div class="game-icon">✏️</div>
+        <h3>Completa la fórmula</h3>
+        <p>Escribe el término que falta en integrales y derivadas.</p>
+        <span class="game-tag">Fórmulas</span>
+      </div>
+      <div class="game-card" onclick="launchGame('limitRush')">
+        <div class="game-icon">🏃</div>
+        <h3>Límite Rush</h3>
+        <p>Evalúa límites lo más rápido posible. Respuesta múltiple.</p>
+        <span class="game-tag">Límites</span>
+      </div>
+      <div class="game-card" onclick="launchGame('graphIdentify')">
+        <div class="game-icon">📈</div>
+        <h3>Identifica la gráfica</h3>
+        <p>¿A qué función corresponde esta gráfica? Demuestra que la conoces.</p>
+        <span class="game-tag">Gráficas</span>
+      </div>
+      <div class="game-card" onclick="launchGame('trueFalse')">
+        <div class="game-icon">⚖️</div>
+        <h3>Verdadero o Falso</h3>
+        <p>Teoremas y propiedades del cálculo. ¡Rápido!</p>
+        <span class="game-tag">Conceptos</span>
+      </div>
+      <div class="game-card" onclick="launchGame('ruleSort')">
+        <div class="game-icon">🃏</div>
+        <h3>Clasifica la regla</h3>
+        <p>Arrastra cada expresión a la regla de derivación o integración correspondiente.</p>
+        <span class="game-tag">Reglas</span>
+      </div>
+    </div>
+
+    <!-- Game canvas area -->
+    <div id="gameArea" class="game-area hidden"></div>
+  </section>
+
+  <!-- ============ VIEW: LEADERBOARD ============ -->
+  <section id="view-leaderboard" class="view">
+    <div class="view-header">
+      <h2>🏆 Ranking & Logros</h2>
+    </div>
+    <div class="leaderboard-layout">
+      <div class="lb-left">
+        <h3>Tu perfil</h3>
+        <div class="profile-card">
+          <div class="avatar" id="avatarDisplay">🎓</div>
+          <div class="profile-info">
+            <div class="level-badge">Nivel <span id="profileLevel">1</span></div>
+            <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+            <small><span id="xpCurrent">0</span> / <span id="xpNext">100</span> XP</small>
+          </div>
+        </div>
+        <h3>Logros desbloqueados</h3>
+        <div id="achievementsList" class="achievements-list"></div>
+      </div>
+      <div class="lb-right">
+        <h3>Tabla de puntuaciones locales</h3>
+        <table class="lb-table">
+          <thead><tr><th>#</th><th>Sesión</th><th>Puntos</th><th>Precisión</th></tr></thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+        <h3 style="margin-top:2rem">Racha semanal</h3>
+        <div class="streak-week" id="streakWeek"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== MODAL ===== -->
+<div id="modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
